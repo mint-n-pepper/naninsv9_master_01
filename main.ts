@@ -1,44 +1,112 @@
-input.onLogoEvent(TouchButtonEvent.Pressed, function () {
-    Funknummer += 1
-})
-radio.onReceivedValue(function (name, value) {
-    if (name.includes("motor")) {
-        if (value == 1) {
-            nanins.write_v_max(nanins.NOSE_TAIL.nose, 64)
-            basic.pause(500)
-            nanins.write_v_max(nanins.NOSE_TAIL.tail, 33)
-        } else if (value == 2) {
-            nanins.write_v_max(nanins.NOSE_TAIL.tail, 64)
-            nanins.write_v_max(nanins.NOSE_TAIL.tail, 64)
-        } else if (value == 3) {
-            nanins.write_v_max(nanins.NOSE_TAIL.tail, 0)
-            basic.pause(500)
-            nanins.write_v_max(nanins.NOSE_TAIL.tail, 0)
-        } else if (value == 4) {
-            nanins.write_v_max(nanins.NOSE_TAIL.tail, 33)
-            nanins.write_v_max(nanins.NOSE_TAIL.tail, 33)
+// Mission 3
+function mission3 () {
+    taucheAb()
+    minT = 100
+    maxT = -100
+    for (let index = 0; index < pausezeit; index++) {
+        t = nanins.read_temp(nanins.INSIDE_OUTSIDE.outside)
+        if (t < minT) {
+            minT = t
         }
-    } else if (name.includes("p1")) {
-        radio.sendValue("p1", nanins.read_pressure(nanins.INSIDE_OUTSIDE.inside))
-        radio.sendValue("p1", nanins.read_temp(nanins.INSIDE_OUTSIDE.inside))
-    } else if (name.includes("p2")) {
-        radio.sendValue("p2", nanins.read_pressure(nanins.INSIDE_OUTSIDE.outside))
-        radio.sendValue("p2", nanins.read_temp(nanins.INSIDE_OUTSIDE.outside))
-    } else {
-        basic.clearScreen()
+        if (t > maxT) {
+            maxT = t
+        }
+        sumT += t
+        basic.pause(1000)
+    }
+    taucheAuf()
+    radio.sendValue("tmin", Math.round(minT))
+    radio.sendValue("tmax", Math.round(maxT))
+    radio.sendValue("tavg", Math.round(sumT / pausezeit))
+}
+input.onGesture(Gesture.LogoUp, function () {
+    missionAktiv = true
+})
+// Mission 1
+function mission1 () {
+    taucheAb()
+    basic.pause(pausezeit * 1000)
+    taucheAuf()
+}
+// Auftauchen
+function taucheAuf () {
+    nanins.write_position(nanins.NOSE_TAIL.nose, 128)
+    basic.pause(100)
+    nanins.write_position(nanins.NOSE_TAIL.nose, 128)
+}
+// Hilfsfunktion
+function sollDruck () {
+    return 1 + tiefeCM / 1000
+}
+// Mission 2
+function mission2 () {
+    radio.sendValue("temp", Math.round(nanins.read_temp(nanins.INSIDE_OUTSIDE.outside)))
+    radio.sendValue("druck", Math.round(nanins.read_pressure(nanins.INSIDE_OUTSIDE.outside) * 1000))
+    basic.pause(pausezeit * 1000)
+    taucheAb()
+    radio.sendValue("temp", Math.round(nanins.read_temp(nanins.INSIDE_OUTSIDE.outside)))
+    basic.pause(pausezeit * 1000)
+    radio.sendValue("druck", Math.round(nanins.read_pressure(nanins.INSIDE_OUTSIDE.outside) * 1000))
+    taucheAuf()
+    basic.pause(pausezeit * 2000)
+}
+// Abtauchen
+function taucheAb () {
+    targetPressure = sollDruck()
+    nanins.write_v_max(nanins.NOSE_TAIL.nose, 20)
+    nanins.write_v_max(nanins.NOSE_TAIL.tail, 20)
+    while (nanins.read_pressure(nanins.INSIDE_OUTSIDE.outside) < targetPressure) {
+        nanins.write_position(nanins.NOSE_TAIL.nose, -50)
+        nanins.write_position(nanins.NOSE_TAIL.tail, -50)
+        basic.pause(250)
+    }
+    nanins.write_position(nanins.NOSE_TAIL.nose, 0)
+    nanins.write_position(nanins.NOSE_TAIL.tail, 0)
+}
+// Parameter empfangen
+radio.onReceivedValue(function (name, value) {
+    if (name == "mission") {
+        mission = value
+    }
+    if (name == "tiefe") {
+        tiefeCM = value
+    }
+    if (name == "pause") {
+        pausezeit = value
+    }
+    if (name == "zeit") {
+        maxZeit = value
     }
 })
-let Funknummer = 1
-radio.setGroup(Funknummer)
-// motor bedeutet das Verhalten/Steuerung der N20 Motoren um die Plunger zu bewegen.
-// 
-// 1 Abtauchen: P(Plunger) vorne einfahren, Pause= x, P hinten einfahren.
-// 
-// 2 Sinken: Beide P nach oben
-// 
-// 3 Auftauchen: P vorne nach unten, Pause =x, P hinten nach unten
-// 
-// 4 Mittelposition: beide P dauer=y
+let targetPressure = 0
+let missionAktiv = false
+let sumT = 0
+let t = 0
+let maxT = 0
+let minT = 0
+let maxZeit = 0
+let pausezeit = 0
+let tiefeCM = 0
+let mission = 0
+radio.setGroup(0)
+mission = 1
+tiefeCM = 50
+pausezeit = 10
+maxZeit = 60
+// Hauptprogramm
 basic.forever(function () {
-    basic.showNumber(Funknummer)
+    if (missionAktiv) {
+        basic.showIcon(IconNames.SmallDiamond)
+        if (mission == 1) {
+            mission1()
+        }
+        if (mission == 2) {
+            mission2()
+        }
+        if (mission == 3) {
+            mission3()
+        }
+        basic.showIcon(IconNames.Yes)
+        missionAktiv = false
+    }
 })
