@@ -46,33 +46,33 @@ function sollDruck () {
 // Mission 2
 function mission2() {
 
-        taucheAb()
+    taucheAb()
 
-        for (let index = 0; index < pausezeit; index++) {
+    for (let index = 0; index < pausezeit; index++) {
 
-            radio.sendValue(
-                "temp",
-                Math.round(
-                    nanins.read_temp(
-                        nanins.INSIDE_OUTSIDE.outside
-                    ) * 10
-                )
+        radio.sendValue(
+            "temp",
+            Math.round(
+                nanins.read_temp(
+                    nanins.INSIDE_OUTSIDE.outside
+                ) * 10
             )
+        )
 
-            radio.sendValue(
-                "druck",
-                Math.round(
-                    nanins.read_pressure(
-                        nanins.INSIDE_OUTSIDE.outside
-                    ) * 1000
-                )
+        radio.sendValue(
+            "druck",
+            Math.round(
+                nanins.read_pressure(
+                    nanins.INSIDE_OUTSIDE.outside
+                ) * 1000
             )
+        )
 
-            basic.pause(1000)
-        }
-
-        taucheAuf()
+        basic.pause(1000)
     }
+
+    taucheAuf()
+}
 // Abtauchen
 function taucheAb () {
     targetPressure = sollDruck()
