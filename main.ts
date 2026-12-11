@@ -1,10 +1,15 @@
 // Mission 3
-function mission3 () {
+function mission3() {
     taucheAb()
+
     minT = 100
     maxT = -100
+    sumT = 0
     for (let index = 0; index < pausezeit; index++) {
-        t = nanins.read_temp(nanins.INSIDE_OUTSIDE.outside)
+        radio.sendValue(
+            "temp",
+            Math.round(t * 10)
+        )
         if (t < minT) {
             minT = t
         }
@@ -39,17 +44,35 @@ function sollDruck () {
     return 1 + tiefeCM / 1000
 }
 // Mission 2
-function mission2 () {
-    radio.sendValue("temp", Math.round(nanins.read_temp(nanins.INSIDE_OUTSIDE.outside)))
-    radio.sendValue("druck", Math.round(nanins.read_pressure(nanins.INSIDE_OUTSIDE.outside) * 1000))
-    basic.pause(pausezeit * 1000)
-    taucheAb()
-    radio.sendValue("temp", Math.round(nanins.read_temp(nanins.INSIDE_OUTSIDE.outside)))
-    basic.pause(pausezeit * 1000)
-    radio.sendValue("druck", Math.round(nanins.read_pressure(nanins.INSIDE_OUTSIDE.outside) * 1000))
-    taucheAuf()
-    basic.pause(pausezeit * 2000)
-}
+function mission2() {
+
+        taucheAb()
+
+        for (let index = 0; index < pausezeit; index++) {
+
+            radio.sendValue(
+                "temp",
+                Math.round(
+                    nanins.read_temp(
+                        nanins.INSIDE_OUTSIDE.outside
+                    ) * 10
+                )
+            )
+
+            radio.sendValue(
+                "druck",
+                Math.round(
+                    nanins.read_pressure(
+                        nanins.INSIDE_OUTSIDE.outside
+                    ) * 1000
+                )
+            )
+
+            basic.pause(1000)
+        }
+
+        taucheAuf()
+    }
 // Abtauchen
 function taucheAb () {
     targetPressure = sollDruck()
@@ -88,10 +111,10 @@ let maxZeit = 0
 let pausezeit = 0
 let tiefeCM = 0
 let mission = 0
-radio.setGroup(0)
+radio.setGroup(2)
 mission = 1
 tiefeCM = 50
-pausezeit = 10
+pausezeit = 0.2
 maxZeit = 60
 // Hauptprogramm
 basic.forever(function () {
@@ -99,12 +122,15 @@ basic.forever(function () {
         basic.showIcon(IconNames.SmallDiamond)
         if (mission == 1) {
             mission1()
+            basic.showString("M1")
         }
         if (mission == 2) {
             mission2()
+            basic.showString("M2")
         }
         if (mission == 3) {
             mission3()
+            basic.showString("M3")
         }
         basic.showIcon(IconNames.Yes)
         missionAktiv = false
